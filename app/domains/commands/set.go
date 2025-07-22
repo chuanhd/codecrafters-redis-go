@@ -1,6 +1,12 @@
 package commands
 
-import domains "github.com/codecrafters-io/redis-starter-go/app/domains"
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	domains "github.com/codecrafters-io/redis-starter-go/app/domains"
+)
 
 type SetCommand struct {
 	store domains.RedisStore
@@ -23,8 +29,21 @@ func (p *SetCommand) Execute(cmd domains.Command) string {
 	key := cmd.Args[0]
 	value := cmd.Args[1]
 
-	if err := p.store.Set(key, value); err != nil {
-		return "-ERR " + err.Error() + "\r\n"
+	// Handle optional expiry argument
+	if len(cmd.Args) >= 4 && strings.ToLower(cmd.Args[2]) == "px" {
+		seconds, err := strconv.Atoi(cmd.Args[3])
+		if err != nil {
+			return "-ERR invalid expiry value\r\n"
+		}
+		fmt.Printf("DEBUG: Setting key '%s' with value '%s' and expiry %d milliseconds\n", key, value, seconds)
+		err = p.store.SetWithExpiry(key, value, int64(seconds))
+		if err != nil {
+			return "-ERR " + err.Error() + "\r\n"
+		}
+	} else {
+		if err := p.store.Set(key, value); err != nil {
+			return "-ERR " + err.Error() + "\r\n"
+		}
 	}
 
 	// Here you would typically set the key-value pair in your data store
