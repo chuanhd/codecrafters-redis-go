@@ -7,6 +7,7 @@ import (
 
 	"github.com/codecrafters-io/redis-starter-go/app/application"
 	"github.com/codecrafters-io/redis-starter-go/app/domains/commands"
+	"github.com/codecrafters-io/redis-starter-go/app/infrastructure"
 )
 
 // Ensures gofmt doesn't remove the "net" and "os" imports in stage 1 (feel free to remove this!)
@@ -24,7 +25,6 @@ func main() {
 	}
 
 	defer l.Close()
-
 	for {
 		conn, err := l.Accept()
 		if err != nil {
@@ -39,6 +39,7 @@ func main() {
 func handleClient(conn net.Conn) {
 	cmdRegistry := application.NewCommandRegistry()
 	cmdHandler := application.NewCommandHandler(cmdRegistry)
+	redisStore := infrastructure.NewInMemoryStore()
 
 	// Register the PING command executor
 	pingExecutor := &commands.PingCommand{}
@@ -47,6 +48,14 @@ func handleClient(conn net.Conn) {
 	// Register the ECHO command executor
 	echoExecutor := &commands.EchoCommand{}
 	cmdRegistry.Register(echoExecutor)
+
+	// Register the SET command executor
+	setExecutor := commands.NewSetCommand(redisStore)
+	cmdRegistry.Register(setExecutor)
+
+	// Register the GET command executor
+	getExecutor := commands.NewGetCommand(redisStore)
+	cmdRegistry.Register(getExecutor)
 
 	cmdHandler.HandleCommand(conn)
 	fmt.Println("Client disconnected")
