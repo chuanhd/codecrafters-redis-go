@@ -7,14 +7,14 @@ import (
 )
 
 type InMemoryStore struct {
-	data    map[string]string
+	data    map[string]interface{} // Can store strings, slices, etc.
 	expires map[string]time.Time
 	mutex   sync.RWMutex
 }
 
 func NewInMemoryStore() *InMemoryStore {
 	return &InMemoryStore{
-		data:    make(map[string]string),
+		data:    make(map[string]interface{}),
 		expires: make(map[string]time.Time),
 	}
 }
@@ -40,7 +40,12 @@ func (s *InMemoryStore) Get(key string) (string, error) {
 	if !exists {
 		return "", nil // or return an error if preferred
 	}
-	return value, nil
+
+	if strValue, ok := value.(string); ok {
+		return strValue, nil
+	}
+
+	return "", fmt.Errorf("WRONGTYPE Operation GET against a key holding the wrong kind of value")
 }
 
 func (s *InMemoryStore) Set(key string, value string) error {
@@ -63,4 +68,21 @@ func (s *InMemoryStore) SetWithExpiry(key string, value string, expiry int64) er
 		key, value, s.expires[key].Format(time.RFC3339))
 
 	return nil // or return an error if preferred
+}
+
+func (s *InMemoryStore) RPush(key string, elements ...string) (int, error) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	if _, exists := s.data[key]; !exists {
+		s.data[key] = make([]string, 0) // Initialize as an empty slice if it doesn't exist
+	}
+
+	if list, ok := s.data[key].([]string); ok {
+		list = append(list, elements...)
+		s.data[key] = list
+		return len(list), nil
+	}
+
+	return 0, fmt.Errorf("WRONGTYPE Operation RPUSH against a key holding the wrong kind of value")
 }

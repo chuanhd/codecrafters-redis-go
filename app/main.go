@@ -57,6 +57,10 @@ func handleClient(conn net.Conn) {
 	getExecutor := commands.NewGetCommand(redisStore)
 	cmdRegistry.Register(getExecutor)
 
+	// Register the RPUSH command executor
+	rpushExecutor := commands.NewRPushCommand(redisStore)
+	cmdRegistry.Register(rpushExecutor)
+
 	cmdHandler.HandleCommand(conn)
 	fmt.Println("Client disconnected")
 }
