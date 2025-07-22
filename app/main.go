@@ -1,11 +1,12 @@
 package main
 
 import (
-	"bufio"
 	"fmt"
 	"net"
 	"os"
-	"strings"
+
+	"github.com/codecrafters-io/redis-starter-go/app/application"
+	"github.com/codecrafters-io/redis-starter-go/app/domains/commands"
 )
 
 // Ensures gofmt doesn't remove the "net" and "os" imports in stage 1 (feel free to remove this!)
@@ -36,13 +37,17 @@ func main() {
 }
 
 func handleClient(conn net.Conn) {
-	defer conn.Close()
-	scanner := bufio.NewScanner(conn)
-	for scanner.Scan() {
-		text := scanner.Text()
-		if strings.TrimSpace(text) == "PING" {
-			conn.Write([]byte("+PONG\r\n"))
-		}
-		//conn.Write([]byte("-Error invalid command: '" + text + "'\r\n"))
-	}
+	cmdRegistry := application.NewCommandRegistry()
+	cmdHandler := application.NewCommandHandler(cmdRegistry)
+
+	// Register the PING command executor
+	pingExecutor := &commands.PingCommand{}
+	cmdRegistry.Register(pingExecutor)
+
+	// Register the ECHO command executor
+	echoExecutor := &commands.EchoCommand{}
+	cmdRegistry.Register(echoExecutor)
+
+	cmdHandler.HandleCommand(conn)
+	fmt.Println("Client disconnected")
 }
