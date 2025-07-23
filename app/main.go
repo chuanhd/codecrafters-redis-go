@@ -10,10 +10,6 @@ import (
 	"github.com/codecrafters-io/redis-starter-go/app/infrastructure"
 )
 
-// Ensures gofmt doesn't remove the "net" and "os" imports in stage 1 (feel free to remove this!)
-var _ = net.Listen
-var _ = os.Exit
-
 func main() {
 	// You can use print statements as follows for debugging, they'll be visible when running tests.
 	fmt.Println("Logs from your program will appear here!")
@@ -60,6 +56,10 @@ func handleClient(conn net.Conn) {
 	// Register the RPUSH command executor
 	rpushExecutor := commands.NewRPushCommand(redisStore)
 	cmdRegistry.Register(rpushExecutor)
+
+	// Register the LRANGE command executor
+	lrangeExecutor := commands.NewLRangeCommand(redisStore)
+	cmdRegistry.Register(lrangeExecutor)
 
 	cmdHandler.HandleCommand(conn)
 	fmt.Println("Client disconnected")

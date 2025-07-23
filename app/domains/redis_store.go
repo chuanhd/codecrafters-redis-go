@@ -7,4 +7,5 @@ type RedisStore interface {
 
 	// List methods
 	RPush(key string, elements ...string) (int, error)
+	LRange(key string, start, stop int) ([]string, error)
 }

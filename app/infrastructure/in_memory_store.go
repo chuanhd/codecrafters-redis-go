@@ -86,3 +86,45 @@ func (s *InMemoryStore) RPush(key string, elements ...string) (int, error) {
 
 	return 0, fmt.Errorf("WRONGTYPE Operation RPUSH against a key holding the wrong kind of value")
 }
+
+func (s *InMemoryStore) LRange(key string, start, stop int) ([]string, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	// Handle non-existent key
+	value, exists := s.data[key]
+	if !exists {
+		return []string{}, nil // Return empty array for non-existent key
+	}
+
+	list, ok := value.([]string)
+	if !ok {
+		return nil, fmt.Errorf("WRONGTYPE Operation LRANGE against a key holding the wrong kind of value")
+	}
+
+	listLen := len(list)
+
+	// Handle negative indices
+	if start < 0 {
+		start = listLen + start
+	}
+	if stop < 0 {
+		stop = listLen + stop
+	}
+
+	// Clamp bounds to valid range (Redis behavior)
+	if start < 0 {
+		start = 0
+	}
+	if start >= listLen {
+		return []string{}, nil // start beyond list
+	}
+	if stop >= listLen {
+		stop = listLen - 1 // Clamp to last index
+	}
+	if start > stop {
+		return []string{}, nil // Invalid range
+	}
+
+	return list[start : stop+1], nil
+}
