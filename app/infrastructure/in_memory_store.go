@@ -148,3 +148,20 @@ func (s *InMemoryStore) LRange(key string, start, stop int) ([]string, error) {
 
 	return list[start : stop+1], nil
 }
+
+func (s *InMemoryStore) LLen(key string) (int, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	value, exists := s.data[key]
+	if !exists {
+		return 0, nil // Return 0 for non-existent key
+	}
+
+	list, ok := value.([]string)
+	if !ok {
+		return 0, fmt.Errorf("WRONGTYPE Operation LLEN against a key holding the wrong kind of value")
+	}
+
+	return len(list), nil
+}

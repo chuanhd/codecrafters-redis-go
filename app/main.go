@@ -65,6 +65,10 @@ func handleClient(conn net.Conn) {
 	lrangeExecutor := commands.NewLRangeCommand(redisStore)
 	cmdRegistry.Register(lrangeExecutor)
 
+	// Register the LLEN command executor
+	llenExecutor := commands.NewLLenCommand(redisStore)
+	cmdRegistry.Register(llenExecutor)
+
 	cmdHandler.HandleCommand(conn)
 	fmt.Println("Client disconnected")
 }

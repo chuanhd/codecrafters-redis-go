@@ -9,4 +9,5 @@ type RedisStore interface {
 	LPush(key string, elements ...string) (int, error)
 	RPush(key string, elements ...string) (int, error)
 	LRange(key string, start, stop int) ([]string, error)
+	LLen(key string) (int, error)
 }
