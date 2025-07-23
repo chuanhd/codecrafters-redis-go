@@ -69,6 +69,10 @@ func handleClient(conn net.Conn) {
 	llenExecutor := commands.NewLLenCommand(redisStore)
 	cmdRegistry.Register(llenExecutor)
 
+	// Register the LPOP command executor
+	lpopExecutor := commands.NewLPopCommand(redisStore)
+	cmdRegistry.Register(lpopExecutor)
+
 	cmdHandler.HandleCommand(conn)
 	fmt.Println("Client disconnected")
 }
