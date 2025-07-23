@@ -53,6 +53,10 @@ func handleClient(conn net.Conn) {
 	getExecutor := commands.NewGetCommand(redisStore)
 	cmdRegistry.Register(getExecutor)
 
+	// Register the LPUSH command executor
+	lpushExecutor := commands.NewLPushCommand(redisStore)
+	cmdRegistry.Register(lpushExecutor)
+
 	// Register the RPUSH command executor
 	rpushExecutor := commands.NewRPushCommand(redisStore)
 	cmdRegistry.Register(rpushExecutor)

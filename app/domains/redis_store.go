@@ -6,6 +6,7 @@ type RedisStore interface {
 	SetWithExpiry(key string, value string, expiry int64) error
 
 	// List methods
+	LPush(key string, elements ...string) (int, error)
 	RPush(key string, elements ...string) (int, error)
 	LRange(key string, start, stop int) ([]string, error)
 }

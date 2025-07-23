@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"sync"
 	"time"
+
+	utils "github.com/codecrafters-io/redis-starter-go/app/utils"
 )
 
 type InMemoryStore struct {
@@ -68,6 +70,24 @@ func (s *InMemoryStore) SetWithExpiry(key string, value string, expiry int64) er
 		key, value, s.expires[key].Format(time.RFC3339))
 
 	return nil // or return an error if preferred
+}
+
+func (s *InMemoryStore) LPush(key string, elements ...string) (int, error) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	if _, exists := s.data[key]; !exists {
+		s.data[key] = make([]string, 0) // Initialize as an empty slice if it doesn't exist
+	}
+
+	if list, ok := s.data[key].([]string); ok {
+		fmt.Printf("DEBUG: Prepending elements %v to list at key '%s'\n", elements, key)
+		list = append(utils.ReverseArray(elements), list...) // Prepend elements to the list
+		s.data[key] = list
+		return len(list), nil
+	}
+
+	return 0, fmt.Errorf("WRONGTYPE Operation LPUSH against a key holding the wrong kind of value")
 }
 
 func (s *InMemoryStore) RPush(key string, elements ...string) (int, error) {
