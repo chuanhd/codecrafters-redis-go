@@ -10,5 +10,5 @@ type RedisStore interface {
 	RPush(key string, elements ...string) (int, error)
 	LRange(key string, start, stop int) ([]string, error)
 	LLen(key string) (int, error)
-	LPop(key string) (string, error)
+	LPop(key string, removeCount int) ([]string, error)
 }

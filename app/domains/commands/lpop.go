@@ -24,14 +24,33 @@ func (c *LPopCommand) Execute(cmd domains.Command) string {
 	}
 
 	key := cmd.Args[0]
-	value, err := c.redisStore.LPop(key)
+	removeCountStr := "1" // Default to 1
+	if len(cmd.Args) > 1 {
+		removeCountStr = cmd.Args[1]
+	}
+	removeCount, err := strconv.Atoi(removeCountStr)
+	if err != nil || removeCount < 1 {
+		return "-ERR invalid count for 'lpop' command\r\n"
+	}
+
+	value, err := c.redisStore.LPop(key, removeCount)
 	if err != nil {
 		return "-ERR " + err.Error() + "\r\n"
 	}
 
-	if value == "" {
+	if len(value) == 0 {
 		return "$-1\r\n" // Return -1 if the list is empty
 	}
 
-	return "$" + strconv.Itoa(len(value)) + "\r\n" + value + "\r\n"
+	// If only one element is popped, return it as a bulk string
+	if len(value) == 1 {
+		return "$" + strconv.Itoa(len(value[0])) + "\r\n" + value[0] + "\r\n"
+	}
+
+	// If multiple elements are popped, return them as an array of bulk strings
+	response := "*" + strconv.Itoa(len(value)) + "\r\n"
+	for _, v := range value {
+		response += "$" + strconv.Itoa(len(v)) + "\r\n" + v + "\r\n"
+	}
+	return response
 }

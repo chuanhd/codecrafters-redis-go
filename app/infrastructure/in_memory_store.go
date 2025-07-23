@@ -166,26 +166,34 @@ func (s *InMemoryStore) LLen(key string) (int, error) {
 	return len(list), nil
 }
 
-func (s *InMemoryStore) LPop(key string) (string, error) {
+func (s *InMemoryStore) LPop(key string, removeCount int) ([]string, error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
 	value, exists := s.data[key]
 	if !exists {
-		return "", nil // Return empty string for non-existent key
+		return make([]string, 0), nil // Return empty string for non-existent key
 	}
 
 	list, ok := value.([]string)
 	if !ok {
-		return "", fmt.Errorf("WRONGTYPE Operation LPOP against a key holding the wrong kind of value")
+		return make([]string, 0), fmt.Errorf("WRONGTYPE Operation LPOP against a key holding the wrong kind of value")
 	}
 
 	if len(list) == 0 {
-		return "", nil // Return empty string if list is empty
+		return make([]string, 0), nil // Return empty string if list is empty
 	}
 
-	poppedValue := list[0]
-	list = list[1:] // Remove the first element
+	if removeCount > len(list) {
+		return list, nil
+	}
+
+	poppedValue := make([]string, removeCount)
+
+	for i := range removeCount {
+		poppedValue[i] = list[i]
+	}
+	list = list[removeCount:] // Remove the first element
 	s.data[key] = list
 
 	return poppedValue, nil
