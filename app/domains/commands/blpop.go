@@ -26,18 +26,18 @@ func (c *BLPopCommand) Execute(cmd domains.Command) string {
 
 	key := cmd.Args[0]
 	timeOutStr := cmd.Args[1]
-	timeOut, err := strconv.Atoi(timeOutStr)
+	timeOut, err := strconv.ParseFloat(timeOutStr, 64)
 	if err != nil {
 		return "-ERR invalid timeout for 'blpop' command\r\n"
 	}
 
-	value, err := c.redisStore.BLPop(key, int64(timeOut))
+	value, err := c.redisStore.BLPop(key, int64(timeOut*1000)) // Convert seconds to milliseconds
 	if err != nil {
 		return "-ERR " + err.Error() + "\r\n"
 	}
 
 	if value == "" {
-		return "*-1\r\n" // Return -1 if the list is empty
+		return "$-1\r\n" // Return -1 if the list is empty
 	}
 
 	response := "*2\r\n" + utils.FormatBulkString(key) + utils.FormatBulkString(value)
