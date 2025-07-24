@@ -9,15 +9,17 @@ import (
 )
 
 type InMemoryStore struct {
-	data    map[string]interface{} // Can store strings, slices, etc.
-	expires map[string]time.Time
-	mutex   sync.RWMutex
+	data      map[string]interface{} // Can store strings, slices, etc.
+	expires   map[string]time.Time
+	mutex     sync.RWMutex
+	waitChans map[string][]chan string // For blocking operations like BLPOP
 }
 
 func NewInMemoryStore() *InMemoryStore {
 	return &InMemoryStore{
-		data:    make(map[string]interface{}),
-		expires: make(map[string]time.Time),
+		data:      make(map[string]interface{}),
+		expires:   make(map[string]time.Time),
+		waitChans: make(map[string][]chan string),
 	}
 }
 
@@ -84,6 +86,19 @@ func (s *InMemoryStore) LPush(key string, elements ...string) (int, error) {
 		fmt.Printf("DEBUG: Prepending elements %v to list at key '%s'\n", elements, key)
 		list = append(utils.ReverseArray(elements), list...) // Prepend elements to the list
 		s.data[key] = list
+
+		if waiters := s.waitChans[key]; len(waiters) > 0 {
+			// Notify the first waiter with the new element
+			firstWaiter := waiters[0]      // Get first waiter
+			firstWaiter <- list[0]         // Send data to first waiter
+			s.waitChans[key] = waiters[1:] // Remove first waiter from queue
+
+			// Only delete the key if no more waiters
+			if len(s.waitChans[key]) == 0 {
+				delete(s.waitChans, key)
+			} // Clear waiters after notifying
+		}
+
 		return len(list), nil
 	}
 
@@ -101,6 +116,19 @@ func (s *InMemoryStore) RPush(key string, elements ...string) (int, error) {
 	if list, ok := s.data[key].([]string); ok {
 		list = append(list, elements...)
 		s.data[key] = list
+
+		if waiters := s.waitChans[key]; len(waiters) > 0 {
+			// Notify the first waiter with the new element
+			firstWaiter := waiters[0]      // Get first waiter
+			firstWaiter <- list[0]         // Send data to first waiter
+			s.waitChans[key] = waiters[1:] // Remove first waiter from queue
+
+			// Only delete the key if no more waiters
+			if len(s.waitChans[key]) == 0 {
+				delete(s.waitChans, key)
+			} // Clear waiters after notifying
+		}
+
 		return len(list), nil
 	}
 
@@ -197,4 +225,78 @@ func (s *InMemoryStore) LPop(key string, removeCount int) ([]string, error) {
 	s.data[key] = list
 
 	return poppedValue, nil
+}
+
+func (s *InMemoryStore) BLPop(key string, timeOut int64) (string, error) {
+	// Try immediate pop first
+	if value, found := s.tryImmediatePop(key); found {
+		return value, nil
+	}
+
+	// No data available - wait for it
+	return s.waitForData(key, timeOut)
+}
+
+func (s *InMemoryStore) tryImmediatePop(key string) (string, bool) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	if list, exists := s.data[key]; exists {
+		if strList, ok := list.([]string); ok && len(strList) > 0 {
+			value := strList[0]
+			s.data[key] = strList[1:] // Remove the first element
+			return value, true
+		}
+	}
+	return "", false
+}
+
+// Helper: Wait for data to become available
+func (s *InMemoryStore) waitForData(key string, timeOut int64) (string, error) {
+	waitChan := make(chan string)
+
+	// Register waiter (uses defer safely)
+	s.registerWaiter(key, waitChan)
+
+	// Wait with timeout
+	if timeOut == 0 {
+		return <-waitChan, nil
+	}
+
+	select {
+	case value := <-waitChan:
+		return value, nil
+	case <-time.After(time.Duration(timeOut) * time.Millisecond):
+		s.cleanupWaiter(key, waitChan)
+		return "", nil
+	}
+}
+
+func (s *InMemoryStore) registerWaiter(key string, waitChan chan string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock() // ✅ Safe defer
+
+	s.waitChans[key] = append(s.waitChans[key], waitChan)
+}
+
+func (s *InMemoryStore) cleanupWaiter(key string, waitChan chan string) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock() // ✅ Safe defer
+
+	s.removeWaiter(key, waitChan)
+}
+
+// Helper function to remove a specific waiter channel
+func (s *InMemoryStore) removeWaiter(key string, targetChan chan string) {
+	waiters := s.waitChans[key]
+	for i, ch := range waiters {
+		if ch == targetChan {
+			s.waitChans[key] = append(waiters[:i], waiters[i+1:]...)
+			close(targetChan) // Close the channel to prevent goroutine leak
+			break
+		}
+	}
+	if len(s.waitChans[key]) == 0 {
+		delete(s.waitChans, key)
+	}
 }

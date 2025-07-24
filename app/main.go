@@ -6,6 +6,7 @@ import (
 	"os"
 
 	"github.com/codecrafters-io/redis-starter-go/app/application"
+	"github.com/codecrafters-io/redis-starter-go/app/domains"
 	"github.com/codecrafters-io/redis-starter-go/app/domains/commands"
 	"github.com/codecrafters-io/redis-starter-go/app/infrastructure"
 )
@@ -21,6 +22,8 @@ func main() {
 	}
 
 	defer l.Close()
+
+	redisStore := infrastructure.NewInMemoryStore()
 	for {
 		conn, err := l.Accept()
 		if err != nil {
@@ -28,14 +31,13 @@ func main() {
 			continue
 		}
 
-		go handleClient(conn)
+		go handleClient(conn, redisStore)
 	}
 }
 
-func handleClient(conn net.Conn) {
+func handleClient(conn net.Conn, redisStore domains.RedisStore) {
 	cmdRegistry := application.NewCommandRegistry()
 	cmdHandler := application.NewCommandHandler(cmdRegistry)
-	redisStore := infrastructure.NewInMemoryStore()
 
 	// Register the PING command executor
 	pingExecutor := &commands.PingCommand{}
@@ -72,6 +74,10 @@ func handleClient(conn net.Conn) {
 	// Register the LPOP command executor
 	lpopExecutor := commands.NewLPopCommand(redisStore)
 	cmdRegistry.Register(lpopExecutor)
+
+	// Register the BLPOP command executor
+	blpopExecutor := commands.NewBLPopCommand(redisStore)
+	cmdRegistry.Register(blpopExecutor)
 
 	cmdHandler.HandleCommand(conn)
 	fmt.Println("Client disconnected")

@@ -11,4 +11,5 @@ type RedisStore interface {
 	LRange(key string, start, stop int) ([]string, error)
 	LLen(key string) (int, error)
 	LPop(key string, removeCount int) ([]string, error)
+	BLPop(key string, timeOut int64) (string, error)
 }
