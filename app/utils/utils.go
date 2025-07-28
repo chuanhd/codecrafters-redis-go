@@ -16,3 +16,7 @@ func FormatBulkString(value string) string {
 	}
 	return "$" + strconv.Itoa(len(value)) + "\r\n" + value + "\r\n"
 }
+
+func FormatSimpleString(value string) string {
+	return "+" + value + "\r\n"
+}

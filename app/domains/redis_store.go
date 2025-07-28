@@ -4,6 +4,7 @@ type RedisStore interface {
 	Get(key string) (string, error)
 	Set(key string, value string) error
 	SetWithExpiry(key string, value string, expiry int64) error
+	Type(key string) (string, error)
 
 	// List methods
 	LPush(key string, elements ...string) (int, error)

@@ -9,7 +9,7 @@ import (
 )
 
 type InMemoryStore struct {
-	data      map[string]interface{} // Can store strings, slices, etc.
+	data      map[string]any // Can store strings, slices, etc.
 	expires   map[string]time.Time
 	mutex     sync.RWMutex
 	waitChans map[string][]chan string // For blocking operations like BLPOP
@@ -72,6 +72,25 @@ func (s *InMemoryStore) SetWithExpiry(key string, value string, expiry int64) er
 		key, value, s.expires[key].Format(time.RFC3339))
 
 	return nil // or return an error if preferred
+}
+
+func (s *InMemoryStore) Type(key string) (string, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	value, exists := s.data[key]
+	if !exists {
+		return "none", nil // Return "none" if the key does not exist
+	}
+
+	switch value.(type) {
+	case string:
+		return "string", nil
+	case []string:
+		return "list", nil
+	default:
+		return "unknown", fmt.Errorf("WRONGTYPE Operation TYPE against a key holding the wrong kind of value")
+	}
 }
 
 func (s *InMemoryStore) LPush(key string, elements ...string) (int, error) {

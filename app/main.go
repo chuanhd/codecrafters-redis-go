@@ -55,6 +55,10 @@ func handleClient(conn net.Conn, redisStore domains.RedisStore) {
 	getExecutor := commands.NewGetCommand(redisStore)
 	cmdRegistry.Register(getExecutor)
 
+	// Register the TYPE command executor
+	typeExecutor := commands.NewTypeCommand(redisStore)
+	cmdRegistry.Register(typeExecutor)
+
 	// Register the LPUSH command executor
 	lpushExecutor := commands.NewLPushCommand(redisStore)
 	cmdRegistry.Register(lpushExecutor)
