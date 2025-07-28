@@ -24,21 +24,21 @@ func (c *XAddCommand) Execute(cmd domains.Command) string {
 
 	args := cmd.Args
 	stream := args[0]
-	entryId := args[1]
 	fields := make(map[string]string)
 
 	// Command format:  redis-cli XADD stream_key 1526919030474-0 temperature 36 humidity 95
-	// Currently, we only support 1 entry id and number of fields after that
-	for i := 2; i < len(args); i = i + 2 {
+	for i := 1; i < len(args); i = i + 3 {
 		if i+1 >= len(args) {
 			return "-ERR wrong number of arguments for 'xadd' command\r\n"
 		}
+		entryId := args[i]
+		fields["id"] = entryId // Use the provided entry ID
 		fields[args[i]] = args[i+1]
 	}
 
-	id, err := c.redisStore.XAdd(stream, entryId, fields)
+	id, err := c.redisStore.XAdd(stream, fields)
 	if err != nil {
-		return "-ERR " + err.Error() + "\r\n"
+		return utils.FormatSimpleError(err.Error())
 	}
 
 	return utils.FormatBulkString(id) // Return the ID of the new entry as a bulk string

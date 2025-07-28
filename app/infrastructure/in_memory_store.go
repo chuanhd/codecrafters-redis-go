@@ -5,6 +5,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/codecrafters-io/redis-starter-go/app/domains"
 	utils "github.com/codecrafters-io/redis-starter-go/app/utils"
 )
 
@@ -323,7 +324,7 @@ func (s *InMemoryStore) removeWaiter(key string, targetChan chan string) {
 }
 
 // Stream methods
-func (s *InMemoryStore) XAdd(stream string, entryId string, fields map[string]string) (string, error) {
+func (s *InMemoryStore) XAdd(stream string, fields map[string]string) (string, error) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
 
@@ -332,8 +333,27 @@ func (s *InMemoryStore) XAdd(stream string, entryId string, fields map[string]st
 	}
 
 	if strList, ok := s.data[stream].([]map[string]string); ok {
+		if len(strList) > 0 {
+			prevEntry := strList[len(strList)-1]
+			if prevEntry != nil {
+				prevEntryId, err := domains.ParseStreamEntryId(prevEntry["id"])
+				if err != nil {
+					return "", err
+				}
+				newEntryId, err := domains.ParseStreamEntryId(fields["id"])
+				if err != nil {
+					return "", err
+				}
+
+				if !domains.IsAfter(newEntryId, prevEntryId) {
+					return "", fmt.Errorf("The ID specified in XADD is equal or smaller than the target stream top item")
+				}
+			}
+		}
+
 		strList = append(strList, fields) // Add new entry to the stream
 		s.data[stream] = strList
+		entryId := fields["id"] // Use the provided entry ID
 
 		return entryId, nil // Return a dummy ID for now (Redis uses a more complex ID format)
 	}

@@ -20,3 +20,7 @@ func FormatBulkString(value string) string {
 func FormatSimpleString(value string) string {
 	return "+" + value + "\r\n"
 }
+
+func FormatSimpleError(value string) string {
+	return "-ERR " + value + "\r\n"
+}

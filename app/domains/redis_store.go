@@ -15,5 +15,5 @@ type RedisStore interface {
 	BLPop(key string, timeOut int64) (string, error)
 
 	// Stream methods
-	XAdd(stream string, entryId string, fields map[string]string) (string, error)
+	XAdd(stream string, fields map[string]string) (string, error)
 }

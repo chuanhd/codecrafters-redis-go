@@ -1,0 +1,53 @@
+package domains
+
+import (
+	"fmt"
+)
+
+type StreamEntryId struct {
+	timestampInMillis int64
+	sequence          int64
+}
+
+func NewStreamEntryId(timestampInMillis int64, sequence int64) StreamEntryId {
+	return StreamEntryId{
+		timestampInMillis: timestampInMillis,
+		sequence:          sequence,
+	}
+}
+
+func (id StreamEntryId) String() string {
+	return fmt.Sprintf("%d-%d", id.timestampInMillis, id.sequence)
+}
+
+func ParseStreamEntryId(entryId string) (StreamEntryId, error) {
+	var timestampInMillis, sequence int64
+	_, err := fmt.Sscanf(entryId, "%d-%d", &timestampInMillis, &sequence)
+	if err != nil {
+		return StreamEntryId{}, fmt.Errorf("invalid stream entry ID format: %s", entryId)
+	}
+
+	if timestampInMillis <= 0 && sequence <= 0 {
+		return StreamEntryId{}, fmt.Errorf("The ID specified in XADD must be greater than 0-0")
+	}
+
+	return NewStreamEntryId(timestampInMillis, sequence), nil
+}
+
+func IsAfter(entryId1, entryId2 StreamEntryId) bool {
+	if entryId1.timestampInMillis > entryId2.timestampInMillis {
+		return true
+	} else if entryId1.timestampInMillis == entryId2.timestampInMillis {
+		return entryId1.sequence > entryId2.sequence
+	}
+	return false
+}
+
+func IsBefore(entryId1, entryId2 StreamEntryId) bool {
+	if entryId1.timestampInMillis < entryId2.timestampInMillis {
+		return true
+	} else if entryId1.timestampInMillis == entryId2.timestampInMillis {
+		return entryId1.sequence < entryId2.sequence
+	}
+	return false
+}
