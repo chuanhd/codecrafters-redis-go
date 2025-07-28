@@ -83,6 +83,10 @@ func handleClient(conn net.Conn, redisStore domains.RedisStore) {
 	blpopExecutor := commands.NewBLPopCommand(redisStore)
 	cmdRegistry.Register(blpopExecutor)
 
+	// Register XADD command executor
+	xaddExecutor := commands.NewXAddCommand(redisStore)
+	cmdRegistry.Register(xaddExecutor)
+
 	cmdHandler.HandleCommand(conn)
 	fmt.Println("Client disconnected")
 }

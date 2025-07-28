@@ -88,6 +88,8 @@ func (s *InMemoryStore) Type(key string) (string, error) {
 		return "string", nil
 	case []string:
 		return "list", nil
+	case []map[string]string:
+		return "stream", nil
 	default:
 		return "unknown", fmt.Errorf("WRONGTYPE Operation TYPE against a key holding the wrong kind of value")
 	}
@@ -318,4 +320,23 @@ func (s *InMemoryStore) removeWaiter(key string, targetChan chan string) {
 	if len(s.waitChans[key]) == 0 {
 		delete(s.waitChans, key)
 	}
+}
+
+// Stream methods
+func (s *InMemoryStore) XAdd(stream string, entryId string, fields map[string]string) (string, error) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+
+	if _, exists := s.data[stream]; !exists {
+		s.data[stream] = make([]map[string]string, 0) // Initialize as an empty slice if it doesn't exist
+	}
+
+	if strList, ok := s.data[stream].([]map[string]string); ok {
+		strList = append(strList, fields) // Add new entry to the stream
+		s.data[stream] = strList
+
+		return entryId, nil // Return a dummy ID for now (Redis uses a more complex ID format)
+	}
+
+	return "", fmt.Errorf("WRONGTYPE Operation XADD against a key holding the wrong kind of value")
 }

@@ -13,4 +13,7 @@ type RedisStore interface {
 	LLen(key string) (int, error)
 	LPop(key string, removeCount int) ([]string, error)
 	BLPop(key string, timeOut int64) (string, error)
+
+	// Stream methods
+	XAdd(stream string, entryId string, fields map[string]string) (string, error)
 }
