@@ -2,6 +2,7 @@ package infrastructure
 
 import (
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -335,11 +336,20 @@ func (s *InMemoryStore) XAdd(stream string, fields map[string]string) (string, e
 	if strList, ok := s.data[stream].([]map[string]string); ok {
 		if len(strList) > 0 {
 			prevEntry := strList[len(strList)-1]
-			if prevEntry != nil {
-				prevEntryId, err := domains.ParseStreamEntryId(prevEntry["id"])
+			prevEntryId, err := domains.ParseStreamEntryId(prevEntry["id"])
+			if err != nil {
+				return "", err
+			}
+			if strings.Contains(fields["id"], "*") {
+				// First parse the previous entry's ID from the map
+
+				newEntryId, err := domains.ParseWildCardStreamEntryId(fields["id"], &prevEntryId)
 				if err != nil {
 					return "", err
 				}
+				fields["id"] = newEntryId.String() // Update the ID with the new entry
+			} else {
+
 				newEntryId, err := domains.ParseStreamEntryId(fields["id"])
 				if err != nil {
 					return "", err
@@ -348,6 +358,15 @@ func (s *InMemoryStore) XAdd(stream string, fields map[string]string) (string, e
 				if !domains.IsAfter(newEntryId, prevEntryId) {
 					return "", fmt.Errorf("The ID specified in XADD is equal or smaller than the target stream top item")
 				}
+			}
+		} else {
+			if strings.Contains(fields["id"], "*") {
+				// First parse the previous entry's ID from the map
+				newEntryId, err := domains.ParseWildCardStreamEntryId(fields["id"], nil)
+				if err != nil {
+					return "", err
+				}
+				fields["id"] = newEntryId.String() // Update the ID with the new entry
 			}
 		}
 

@@ -20,6 +20,27 @@ func (id StreamEntryId) String() string {
 	return fmt.Sprintf("%d-%d", id.timestampInMillis, id.sequence)
 }
 
+func ParseWildCardStreamEntryId(entryId string, prevEntityId *StreamEntryId) (StreamEntryId, error) {
+	var timestampInMillis int64
+	var sequence string
+
+	_, err := fmt.Sscanf(entryId, "%d-%s", &timestampInMillis, &sequence)
+	if err != nil {
+		return StreamEntryId{}, fmt.Errorf("invalid stream entry ID format: %s", entryId)
+	}
+
+	if prevEntityId == nil {
+		if timestampInMillis <= 0 {
+			return NewStreamEntryId(0, 1), nil
+		}
+		return NewStreamEntryId(timestampInMillis, 0), nil
+	}
+	if timestampInMillis > prevEntityId.timestampInMillis {
+		return NewStreamEntryId(timestampInMillis, 0), nil
+	}
+	return NewStreamEntryId(timestampInMillis, prevEntityId.sequence+1), nil
+}
+
 func ParseStreamEntryId(entryId string) (StreamEntryId, error) {
 	var timestampInMillis, sequence int64
 	_, err := fmt.Sscanf(entryId, "%d-%d", &timestampInMillis, &sequence)
