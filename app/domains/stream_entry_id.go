@@ -2,6 +2,7 @@ package domains
 
 import (
 	"fmt"
+	"time"
 )
 
 type StreamEntryId struct {
@@ -21,6 +22,16 @@ func (id StreamEntryId) String() string {
 }
 
 func ParseWildCardStreamEntryId(entryId string, prevEntityId *StreamEntryId) (StreamEntryId, error) {
+	// Fully wildcard entry ID
+	if entryId == "*" {
+		currentTime := time.Now().UnixMilli()
+		if prevEntityId == nil || currentTime > prevEntityId.timestampInMillis {
+			return NewStreamEntryId(currentTime, 0), nil
+		}
+		return NewStreamEntryId(prevEntityId.timestampInMillis, prevEntityId.sequence+1), nil
+	}
+
+	// Partial wildcard entry ID
 	var timestampInMillis int64
 	var sequence string
 
