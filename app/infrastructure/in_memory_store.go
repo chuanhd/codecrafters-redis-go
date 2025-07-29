@@ -78,6 +78,11 @@ func (r *InMemoryStore) XRange(stream string, start, end string) ([]map[string]s
 	return r.streamStore.XRange(stream, start, end)
 }
 
+func (r *InMemoryStore) XRead(streams string, start string) (map[string][]map[string]string, error) {
+	r.setKeyType(streams, "stream")
+	return r.streamStore.XRead(streams, start)
+}
+
 func (r *InMemoryStore) Type(key string) (string, error) {
 	keyType := r.getKeyType(key)
 	if keyType == "" {

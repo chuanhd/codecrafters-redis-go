@@ -1,7 +1,6 @@
 package utils
 
 import (
-	"fmt"
 	"strconv"
 )
 
@@ -41,10 +40,35 @@ func FormatStreamArray(entries []map[string]string) string {
 		result += FormatBulkString(entryId)                 // Format the entry ID
 		result += "*" + strconv.Itoa(len(entry)*2) + "\r\n" // Length of the entry
 		for key, value := range entry {
-			fmt.Printf("DEBUG: Formatting key '%s' with value '%s'\n", key, value)
 			result += FormatBulkString(key)   // Format key
 			result += FormatBulkString(value) // Format value
 		}
 	}
+	return result
+}
+
+func FormatStreamArrayWithStreamKey(streamWithEntries map[string][]map[string]string) string {
+	if len(streamWithEntries) == 0 {
+		return "*0\r\n"
+	}
+
+	result := "*" + strconv.Itoa(len(streamWithEntries)) + "\r\n" // Total number of streams
+	for stream, entries := range streamWithEntries {
+		result += "*2\r\n"                                  // Each stream has 2 fields: Stream key and entries
+		result += FormatBulkString(stream)                  // Format the stream key
+		result += "*" + strconv.Itoa(len(entries)) + "\r\n" // Number of entries
+		for _, entry := range entries {
+			entryId := entry["id"]
+			delete(entry, "id")                                 // Remove the "id" field from the entry for formatting
+			result += "*2\r\n"                                  // Each entry has 2 fields: ID and data
+			result += FormatBulkString(entryId)                 // Format the entry ID
+			result += "*" + strconv.Itoa(len(entry)*2) + "\r\n" // Length of the entry
+			for key, value := range entry {
+				result += FormatBulkString(key)   // Format key
+				result += FormatBulkString(value) // Format value
+			}
+		}
+	}
+
 	return result
 }

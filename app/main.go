@@ -91,6 +91,9 @@ func handleClient(conn net.Conn, redisStore domains.RedisStore) {
 	xrangeExecutor := commands.NewXRangeCommand(redisStore)
 	cmdRegistry.Register(xrangeExecutor)
 
+	xreadExecutor := commands.NewXReadCommand(redisStore)
+	cmdRegistry.Register(xreadExecutor)
+
 	cmdHandler.HandleCommand(conn)
 	fmt.Println("Client disconnected")
 }
