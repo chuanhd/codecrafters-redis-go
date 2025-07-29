@@ -32,8 +32,8 @@ func (c *XAddCommand) Execute(cmd domains.Command) string {
 			return "-ERR wrong number of arguments for 'xadd' command\r\n"
 		}
 		entryId := args[i]
-		fields["id"] = entryId // Use the provided entry ID
-		fields[args[i]] = args[i+1]
+		fields["id"] = entryId        // Use the provided entry ID
+		fields[args[i+1]] = args[i+2] // Add the field and its value
 	}
 
 	id, err := c.redisStore.XAdd(stream, fields)
