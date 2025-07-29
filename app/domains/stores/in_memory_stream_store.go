@@ -116,7 +116,28 @@ func (s *InMemoryStreamStore) XRange(stream string, start, end string) ([]map[st
 	return result, nil
 }
 
-func (s *InMemoryStreamStore) XRead(stream string, start string) (map[string][]map[string]string, error) {
+func (s *InMemoryStreamStore) XRead(streams []string, starts []string) (map[string][]map[string]string, error) {
+	aggregatedResult := make(map[string][]map[string]string)
+	for i, stream := range streams {
+		if len(starts) <= i {
+			return nil, fmt.Errorf("not enough start IDs provided for streams")
+		}
+		start := starts[i]
+		result, err := s.xReadSingle(stream, start)
+		if err != nil {
+			return nil, err
+		}
+		if result != nil {
+			aggregatedResult[stream] = result
+		}
+	}
+
+	fmt.Printf("DEBUG: XRead aggregated result: %v\n", aggregatedResult) // Debugging output
+
+	return aggregatedResult, nil // Return empty map if no streams have entries
+}
+
+func (s *InMemoryStreamStore) xReadSingle(stream string, start string) ([]map[string]string, error) {
 	s.mutex.RLock()
 	defer s.mutex.RUnlock()
 
@@ -135,7 +156,7 @@ func (s *InMemoryStreamStore) XRead(stream string, start string) (map[string][]m
 		return nil, fmt.Errorf("invalid start entry: %s", start)
 	}
 
-	result := make(map[string][]map[string]string)
+	result := make([]map[string]string, 0)
 	for _, entry := range strList {
 		entryIdStr := entry["id"]
 		entryId, err := domains.ParseStreamEntryId(entryIdStr)
@@ -144,14 +165,11 @@ func (s *InMemoryStreamStore) XRead(stream string, start string) (map[string][]m
 			continue
 		}
 		if domains.IsEqualOrAfter(entryId, startEntry) {
-			if _, exists := result[stream]; !exists {
-				result[stream] = make([]map[string]string, 0) // Initialize if not exists
-			}
-			result[stream] = append(result[stream], entry) // Add entry to result
+			result = append(result, entry) // Add entry to result
 		}
 	}
 
-	fmt.Print("DEBUG: XRead result: ", result, "\n")
+	fmt.Print("DEBUG: XRead single result: ", result, "\n")
 
 	return result, nil
 }

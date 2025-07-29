@@ -25,10 +25,17 @@ func (c *XReadCommand) Execute(cmd domains.Command) string {
 	// The first argument should be COUNT, STREAMS, or BLOCK
 	// In this case, we assume STREAMS is the first argument
 
-	streams := cmd.Args[1]
-	start := cmd.Args[2]
+	streams := make([]string, 0)
+	starts := make([]string, 0)
 
-	entries, err := c.redisStore.XRead(streams, start)
+	// Because numbers of streams and numbers of start IDs should be equal
+	halfLength := (len(cmd.Args) - 1) / 2
+	for i := 1; i <= halfLength; i++ {
+		streams = append(streams, cmd.Args[i])          // Stream key
+		starts = append(starts, cmd.Args[i+halfLength]) // Start ID
+	}
+
+	entries, err := c.redisStore.XRead(streams, starts)
 	if err != nil {
 		return "-ERR " + err.Error() + "\r\n"
 	}
