@@ -16,4 +16,5 @@ type RedisStore interface {
 
 	// Stream methods
 	XAdd(stream string, fields map[string]string) (string, error)
+	XRange(stream string, start, end string) ([]map[string]string, error)
 }

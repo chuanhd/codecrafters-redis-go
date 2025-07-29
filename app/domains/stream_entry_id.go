@@ -6,29 +6,29 @@ import (
 )
 
 type StreamEntryId struct {
-	timestampInMillis int64
-	sequence          int64
+	TimestampInMillis int64
+	Sequence          int64
 }
 
 func NewStreamEntryId(timestampInMillis int64, sequence int64) StreamEntryId {
 	return StreamEntryId{
-		timestampInMillis: timestampInMillis,
-		sequence:          sequence,
+		TimestampInMillis: timestampInMillis,
+		Sequence:          sequence,
 	}
 }
 
 func (id StreamEntryId) String() string {
-	return fmt.Sprintf("%d-%d", id.timestampInMillis, id.sequence)
+	return fmt.Sprintf("%d-%d", id.TimestampInMillis, id.Sequence)
 }
 
 func ParseWildCardStreamEntryId(entryId string, prevEntityId *StreamEntryId) (StreamEntryId, error) {
 	// Fully wildcard entry ID
 	if entryId == "*" {
 		currentTime := time.Now().UnixMilli()
-		if prevEntityId == nil || currentTime > prevEntityId.timestampInMillis {
+		if prevEntityId == nil || currentTime > prevEntityId.TimestampInMillis {
 			return NewStreamEntryId(currentTime, 0), nil
 		}
-		return NewStreamEntryId(prevEntityId.timestampInMillis, prevEntityId.sequence+1), nil
+		return NewStreamEntryId(prevEntityId.TimestampInMillis, prevEntityId.Sequence+1), nil
 	}
 
 	// Partial wildcard entry ID
@@ -46,10 +46,10 @@ func ParseWildCardStreamEntryId(entryId string, prevEntityId *StreamEntryId) (St
 		}
 		return NewStreamEntryId(timestampInMillis, 0), nil
 	}
-	if timestampInMillis > prevEntityId.timestampInMillis {
+	if timestampInMillis > prevEntityId.TimestampInMillis {
 		return NewStreamEntryId(timestampInMillis, 0), nil
 	}
-	return NewStreamEntryId(timestampInMillis, prevEntityId.sequence+1), nil
+	return NewStreamEntryId(timestampInMillis, prevEntityId.Sequence+1), nil
 }
 
 func ParseStreamEntryId(entryId string) (StreamEntryId, error) {
@@ -67,19 +67,37 @@ func ParseStreamEntryId(entryId string) (StreamEntryId, error) {
 }
 
 func IsAfter(entryId1, entryId2 StreamEntryId) bool {
-	if entryId1.timestampInMillis > entryId2.timestampInMillis {
+	if entryId1.TimestampInMillis > entryId2.TimestampInMillis {
 		return true
-	} else if entryId1.timestampInMillis == entryId2.timestampInMillis {
-		return entryId1.sequence > entryId2.sequence
+	} else if entryId1.TimestampInMillis == entryId2.TimestampInMillis {
+		return entryId1.Sequence > entryId2.Sequence
+	}
+	return false
+}
+
+func IsEqualOrAfter(entryId1, entryId2 StreamEntryId) bool {
+	if entryId1.TimestampInMillis > entryId2.TimestampInMillis {
+		return true
+	} else if entryId1.TimestampInMillis == entryId2.TimestampInMillis {
+		return entryId1.Sequence >= entryId2.Sequence
 	}
 	return false
 }
 
 func IsBefore(entryId1, entryId2 StreamEntryId) bool {
-	if entryId1.timestampInMillis < entryId2.timestampInMillis {
+	if entryId1.TimestampInMillis < entryId2.TimestampInMillis {
 		return true
-	} else if entryId1.timestampInMillis == entryId2.timestampInMillis {
-		return entryId1.sequence < entryId2.sequence
+	} else if entryId1.TimestampInMillis == entryId2.TimestampInMillis {
+		return entryId1.Sequence < entryId2.Sequence
+	}
+	return false
+}
+
+func IsBeforeOrEqual(entryId1, entryId2 StreamEntryId) bool {
+	if entryId1.TimestampInMillis < entryId2.TimestampInMillis {
+		return true
+	} else if entryId1.TimestampInMillis == entryId2.TimestampInMillis {
+		return entryId1.Sequence <= entryId2.Sequence
 	}
 	return false
 }

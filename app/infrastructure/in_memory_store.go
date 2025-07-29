@@ -74,6 +74,10 @@ func (r *InMemoryStore) XAdd(stream string, fields map[string]string) (string, e
 	return r.streamStore.XAdd(stream, fields)
 }
 
+func (r *InMemoryStore) XRange(stream string, start, end string) ([]map[string]string, error) {
+	return r.streamStore.XRange(stream, start, end)
+}
+
 func (r *InMemoryStore) Type(key string) (string, error) {
 	keyType := r.getKeyType(key)
 	if keyType == "" {

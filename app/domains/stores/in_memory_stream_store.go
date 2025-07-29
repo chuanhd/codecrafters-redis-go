@@ -71,3 +71,42 @@ func (s *InMemoryStreamStore) XAdd(stream string, fields map[string]string) (str
 
 	return entryId, nil // Return a dummy ID for now (Redis uses a more complex ID format)
 }
+
+func (s *InMemoryStreamStore) XRange(stream string, start, end string) ([]map[string]string, error) {
+	s.mutex.RLock()
+	defer s.mutex.RUnlock()
+
+	if _, exists := s.data[stream]; !exists {
+		return nil, nil // Return empty slice if stream does not exist
+	}
+
+	// Parse start and end as timestamps
+	startEntry, err := domains.ParseStreamEntryId(start)
+	if err != nil {
+		return nil, fmt.Errorf("invalid start entry: %s", start)
+	}
+	endEntry, err := domains.ParseStreamEntryId(end)
+	if err != nil {
+		return nil, fmt.Errorf("invalid end entry: %s", end)
+	}
+
+	strList := s.data[stream] // Get the existing stream data
+
+	var result []map[string]string
+	for _, entry := range strList {
+		entryIdStr := entry["id"]
+		entryId, err := domains.ParseStreamEntryId(entryIdStr)
+		if err != nil {
+			fmt.Printf("Error parsing entry ID %s: %v\n", entryIdStr, err)
+			continue
+		}
+		fmt.Printf("DEBUG: Checking entry ID %v against range [%v, %v]\n", entryId, startEntry, endEntry)
+		fmt.Printf("DEBUG: isBeforeOrEqual: %v, isEqualOrAfter: %v\n",
+			domains.IsBeforeOrEqual(entryId, endEntry), domains.IsEqualOrAfter(entryId, startEntry))
+		if domains.IsBeforeOrEqual(entryId, endEntry) && domains.IsEqualOrAfter(entryId, startEntry) {
+			result = append(result, entry) // Add entry to result if it falls within the range
+		}
+	}
+
+	return result, nil
+}
