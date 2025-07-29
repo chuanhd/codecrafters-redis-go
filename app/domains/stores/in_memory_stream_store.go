@@ -80,6 +80,16 @@ func (s *InMemoryStreamStore) XRange(stream string, start, end string) ([]map[st
 		return nil, nil // Return empty slice if stream does not exist
 	}
 
+	strList := s.data[stream] // Get the existing stream data
+
+	if start == "-" {
+		start = "0-1" // Default start if not specified
+	}
+
+	if end == "+" && len(strList) > 0 {
+		end = strList[len(strList)-1]["id"] // Default last entry if not specified
+	}
+
 	// Parse start and end as timestamps
 	startEntry, err := domains.ParseStreamEntryId(start)
 	if err != nil {
@@ -90,8 +100,6 @@ func (s *InMemoryStreamStore) XRange(stream string, start, end string) ([]map[st
 		return nil, fmt.Errorf("invalid end entry: %s", end)
 	}
 
-	strList := s.data[stream] // Get the existing stream data
-
 	var result []map[string]string
 	for _, entry := range strList {
 		entryIdStr := entry["id"]
@@ -100,9 +108,6 @@ func (s *InMemoryStreamStore) XRange(stream string, start, end string) ([]map[st
 			fmt.Printf("Error parsing entry ID %s: %v\n", entryIdStr, err)
 			continue
 		}
-		fmt.Printf("DEBUG: Checking entry ID %v against range [%v, %v]\n", entryId, startEntry, endEntry)
-		fmt.Printf("DEBUG: isBeforeOrEqual: %v, isEqualOrAfter: %v\n",
-			domains.IsBeforeOrEqual(entryId, endEntry), domains.IsEqualOrAfter(entryId, startEntry))
 		if domains.IsBeforeOrEqual(entryId, endEntry) && domains.IsEqualOrAfter(entryId, startEntry) {
 			result = append(result, entry) // Add entry to result if it falls within the range
 		}
